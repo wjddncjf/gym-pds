@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync(require.resolve('../static/app.js'),'utf8');
+let confirms=0,answer=false;
+const context=vm.createContext({WeakMap,WeakSet,JSON,Array,clearTimeout,setTimeout,queueMicrotask,window:{addEventListener(){}},confirm(){confirms++;return answer}});
+vm.runInContext(source.slice(source.indexOf('const guardedDialogs='),source.indexOf('function modal(')),context);
+const input={name:'weight',type:'number',value:'75',getAttribute(){return null}},button={textContent:'저장',disabled:false,setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}},cancel={disabled:false};
+const form={querySelector(){return button},querySelectorAll(s){return s.startsWith('input')?[input]:[cancel]},closest(){return null}};
+(async()=>{
+ let finish,calls=0;const wait=new Promise(r=>finish=r);
+ const first=context.runFormSave(form,async()=>{calls++;await wait},()=>assert.fail('unexpected error'));
+ assert.equal(button.textContent,'저장 중…');assert.equal(button.disabled,true);assert.equal(cancel.disabled,true);
+ await context.runFormSave(form,async()=>calls++,()=>{});assert.equal(calls,1);
+ finish();await first;assert.equal(button.textContent,'저장');assert.equal(button.disabled,false);assert.equal(cancel.disabled,false);
+ let error='';await context.runFormSave(form,async()=>{throw Error('연결 오류')},e=>error=e.message);
+ assert.equal(error,'연결 오류');assert.equal(input.value,'75');assert.equal(button.disabled,false);
+ const dialog={open:true,querySelector(){return form},addEventListener(){},close(){this.open=false}};
+ context.guardDialog(dialog);assert.equal(context.dialogDirty(dialog),false);assert.equal(context.allowDiscard(dialog),true);assert.equal(confirms,0);
+ input.value='76';assert.equal(context.dialogDirty(dialog),true);assert.equal(context.allowDiscard(dialog),false);assert.equal(confirms,1);assert.equal(dialog.open,true);
+ input.value='75';assert.equal(context.dialogDirty(dialog),false);assert.equal(context.allowDiscard(dialog),true);assert.equal(confirms,1);
+ console.log('PASS: busy labels, duplicate submit prevention, failure recovery, unchanged/reverted drafts and discard protection');
+})().catch(e=>{console.error(e);process.exitCode=1});

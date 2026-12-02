@@ -1,0 +1,8 @@
+# 운동 파트너 이미지
+
+도구: built-in image_gen. 사용자 승인 시안을 디자인 참고로 사용하여 제작.
+앱 자산: `static/assets/workout-partners.png` (1280×1280 RGBA, 3행×3열).
+행: 곰 / 햄스터 / 호랑이. 열: 첫 만남 / 루틴 적응 / 든든한 파트너.
+
+## 최종 제작 프롬프트
+Use case: ui-mockup / game character production asset. Use the attached image ONLY as character design reference. Produce ONE square transparent PNG sprite atlas with EXACTLY 3 equal columns and 3 equal rows, all cells identical dimensions. NO TEXT, NO TITLES, NO UI, NO borders, NO arrows, NO decorative backgrounds. Transparent empty space surrounding every character. Row 1 brown bear, row 2 golden cream hamster, row 3 orange striped tiger. Column 1 beginner shy cute animal with towel and small dumbbell, column 2 confident animal with coral headband lifting two sage dumbbells, column 3 moderately muscular cheerful animal flexing biceps in coral tank top and brown shorts. Match the approved reference's rounded adorable style, cocoa outlines, peach cheeks, terracotta coral gymwear, sage dumbbells. Every cell contains exactly one full-body character centered at the exact geometric center of its cell. Characters must fit comfortably inside the central 72% width and 80% height of each cell with consistent baseline and no crossing cells; even muscle poses must stay within margins. Same recognizable face and animal species across all three growth stages. All nine characters same visual scale, chibi proportions, soft 2D vector-like shading, no realistic anatomy. Canvas must be square, with grid positions at 1/6,1/2,5/6 of canvas width and height. Entire background genuinely transparent; no shadows that touch cell boundaries. This is an actual sprite-sheet asset for an app, precise grid alignment is essential.

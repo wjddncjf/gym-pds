@@ -1,0 +1,4 @@
+
+const styles=[['a','A · 날짜 동그라미 + 체크','날짜를 감싸는 작은 도장 · 가장 간결한 방식'],['b','B · 완료 도장','살짝 기울어진 도장 · 다이어리에 찍는 느낌'],['c','C · 모서리 체크','날짜 칸 오른쪽 위에 체크 · 기록과 분리해서 표시'],['d','D · 날짜 칸 전체 강조','옅은 초록 배경과 체크 · 완료한 날을 가장 크게 구분']];
+const workouts={16:'어깨·코어',18:'가슴·삼두',20:'등·이두',21:'하체 운동'};const done=[16,18,20];
+document.querySelector('#options').innerHTML=styles.map(([kind,title,desc])=>`<section class="option ${kind}"><div class="heading"><h2>${title}</h2><p>${desc}</p></div><div class="week">${['일','월','화','수','목','금','토'].map(d=>`<span>${d}</span>`).join('')}</div><div class="dates">${Array.from({length:14},(_,i)=>i+15).map(day=>`<div class="day ${done.includes(day)?'done':''}"><span class="number">${day}</span>${workouts[day]?`<span class="event">${workouts[day]}</span>`:''}</div>`).join('')}</div></section>`).join('');

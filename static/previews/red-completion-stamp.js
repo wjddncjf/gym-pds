@@ -1,0 +1,2 @@
+const done=[2,5,9,11];const workouts={2:'18:30 가슴·삼두',4:'18:30 등·이두',5:'18:30 하체',7:'18:30 어깨·코어',9:'18:30 가슴·삼두',11:'18:30 등·이두',12:'19:00 하체 운동'};
+document.querySelector('#days').innerHTML=Array.from({length:21},(_,i)=>i+1).map(day=>`<div class="day ${day===12?'today':''}"><span class="date">${day}${day===12?'<small>오늘</small>':''}</span>${workouts[day]?`<div class="events"><span class="event">${workouts[day]}</span></div>`:''}${done.includes(day)?'<span class="stamp" aria-label="운동 완료">완료</span>':''}</div>`).join('');

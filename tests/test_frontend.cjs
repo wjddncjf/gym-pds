@@ -1,0 +1,108 @@
+const assert=require('node:assert/strict');const C=require('../static/core.js');
+assert.deepEqual(C.week('2026-11-18'),{start:'2026-11-16',end:'2026-11-22'});
+assert.deepEqual(C.week('2026-11-22'),{start:'2026-11-16',end:'2026-11-22'});
+assert.deepEqual(C.shift(C.week('2026-11-18'),-7),{start:'2026-11-09',end:'2026-11-15'});
+assert.equal(C.exercises('[{"name":"벤치","weight":60,"reps":8,"sets":3}]')[0].sets.length,3);
+const logs=[{id:'old',todo_id:'a',started_at:'2026-01-01T10:00:00Z',performed_exercises:'[{"name":"벤치","weight":40,"reps":8,"sets":3}]'},{id:'new',todo_id:'b',started_at:'2026-01-08T10:00:00Z',performed_exercises:'[{"name":"벤치","sets":[{"weight":60,"reps":8}]}]'}];
+assert.equal(C.latest(logs,'벤치').log.id,'new');assert.equal(C.latest(logs,'벤치','2026-01-08T10:00:00Z').log.id,'old');assert.equal(C.latest(logs,'스쿼트'),null);
+const todos=['b','a'].map(id=>({id,plan_id:'p',title:'운동',tags:'상체',body_part:'가슴',scheduled_date:'2026-01-01',priority:'high',status:'active',created_at:'2026-01-01T00:00:00Z'}));
+for(const sort of ['date','created','priority'])assert.deepEqual(C.query(todos,[],logs,{plan:'p',sort}).map(t=>t.id),['a','b']);
+assert.equal(C.query(todos,[],logs,{search:'벤치'}).length,2);
+for(const f of [{status:'completed'},{body:'하체'},{priority:'low'},{from:'2026-01-02'},{to:'2025-12-31'},{plan:'other'}])assert.equal(C.query(todos,[],logs,f).length,0);
+assert.equal(C.query([...todos,{...todos[0],id:'deleted',deleted_at:'now'}],[],logs).length,2);
+console.log('PASS: week, previous week, legacy sets, latest exercise, search, filters, deterministic sorting');
+const guideState={plans:[{id:'p'}],todos:[],execution_logs:[],reflections:[],plan_trash:[]};
+assert.equal(C.guideProgress({},'').next,0);
+assert.deepEqual(C.guideProgress(guideState,'p').done,[true,false,false,false]);
+guideState.todos=[{id:'t',plan_id:'p',status:'active'}];
+assert.equal(C.guideProgress(guideState,'p').next,2);
+guideState.execution_logs=[{id:'l',todo_id:'t'}];
+assert.equal(C.guideProgress(guideState,'p').next,2); // A saved log still needs a completion mark.
+guideState.todos[0].status='completed';
+assert.equal(C.guideProgress(guideState,'p').next,3);
+guideState.reflections=[{id:'r',plan_id:'p',improvement:'대체 운동 준비'}];
+assert.equal(C.guideProgress(guideState,'p').next,3); // Reflection must actually feed a next plan.
+guideState.plans.push({id:'next',source_reflection_id:'r'});
+assert.equal(C.guideProgress(guideState,'p').complete,true);
+guideState.plan_trash=[{plan_id:'next'}];
+assert.equal(C.guideProgress(guideState,'p').next,3);
+guideState.todos[0].deleted_at='now';
+assert.equal(C.guideProgress(guideState,'p').next,1);
+guideState.plan_trash=[{plan_id:'p'}];
+assert.deepEqual(C.guideProgress(guideState,'p').done,[false,false,false,false]);
+console.log('PASS: four-step guidance, completion marks, reflection linkage, deleted plan/todo exclusion');
+assert.deepEqual(C.planPeriod([{id:'future',start_date:'2026-11-23',end_date:'2026-11-29'}],'future','2026-11-18'),{start:'2026-11-23',end:'2026-11-29'});
+assert.deepEqual(C.planPeriod([],'','2026-11-18'),{start:'2026-11-16',end:'2026-11-22'});
+console.log('PASS: selected plan period overrides current week, empty state fallback');
+assert.deepEqual(C.monthRange('2026-11'),{start:'2026-11-01',end:'2026-11-30'});
+assert.equal(C.monthCells('2026-11')[0],'2026-11-01');
+assert.equal(C.monthCells('2026-11').filter(Boolean).length,30);
+assert.equal(C.monthRange('2028-02').end,'2028-02-29');
+assert.equal(C.monthCells('2026-08').length,42);
+assert.equal(C.bodyChange([{record_date:'2026-11-20',weight:75}], 'weight','2026-11-01','2026-11-30').delta,null);
+assert.equal(C.bodyChange([{record_date:'2026-11-19',weight:75},{record_date:'2026-11-20',weight:74.5},{record_date:'2026-11-21',weight:null}], 'weight','2026-11-01','2026-11-30').delta,-0.5);
+assert.equal(C.bodyChange([{record_date:'2026-10-30',weight:80},{record_date:'2026-11-20',weight:74.5}], 'weight','2026-11-01','2026-11-30').count,1);
+console.log('PASS: monthly calendar, leap year, Sunday alignment, sparse body records, exact date ranges');
+const trend=C.trendModel([{record_date:'2026-11-01',weight:75},{record_date:'2026-11-03',weight:74.8},{record_date:'2026-11-10',weight:74.9}], 'weight','2026-11-01','2026-11-11');
+assert.equal(trend.points.length,3);assert.equal(trend.points[1].x-trend.points[0].x,100);assert.equal(trend.points[2].x-trend.points[1].x,350);
+assert.ok(trend.low<74.8&&trend.high>75);assert.equal(C.trendModel([{record_date:'2026-11-01',weight:75}],'weight','2026-11-01','2026-11-11'),null);
+console.log('PASS: line chart uses actual date intervals, kg range, observed points only');
+
+assert.ok(trend.ticks.every(t=>t.y>=40&&t.y<=190));assert.ok(trend.points.every(p=>p.y>=40&&p.y<=190));
+assert.equal(C.seoulDate('2026-11-20T14:59:59Z'),'2026-11-20');
+assert.equal(C.seoulDate('2026-11-20T15:00:00Z'),'2026-11-21');
+assert.equal(C.seoulDate('2026-12-31T15:00:00Z'),'2027-01-01');
+assert.equal(C.nextSeoulMidnight('2026-11-20T14:59:59Z'),1000);
+assert.equal(C.nextSeoulMidnight('2026-11-20T15:00:00Z'),86400000);
+const agendaState={plans:[{id:'a'},{id:'b'}],plan_trash:[{plan_id:'b'}],todos:[{id:'late',plan_id:'a',scheduled_date:'2026-11-20'},{id:'early',plan_id:'a',scheduled_date:'2026-11-20',status:'completed'},{id:'untimed',plan_id:'a',scheduled_date:'2026-11-20'},{id:'deleted',plan_id:'a',scheduled_date:'2026-11-20',deleted_at:'x'},{id:'trash',plan_id:'b',scheduled_date:'2026-11-20'}],workout_schedule:[{todo_id:'late',scheduled_time:'19:00'},{todo_id:'early',scheduled_time:'07:00'}]};
+assert.deepEqual(C.todayWorkouts(agendaState,'2026-11-20').map(t=>t.id),['early','late','untimed']);
+assert.deepEqual(C.todayWorkouts(agendaState,'2026-11-21'),[]);
+const vm=require('node:vm'),fs=require('node:fs');
+const clockContext=vm.createContext({GymCore:C,Date,document:{addEventListener(){},querySelector(){return null}},window:{addEventListener(){}},setTimeout(){},clearTimeout(){}});
+vm.runInContext(fs.readFileSync(require.resolve('../static/calendar.js'),'utf8').replace("const DEMO_MODE=/^\\/demo(?:\\/|$)/.test(location.pathname);","const DEMO_MODE=false;"),clockContext);
+vm.runInContext(`let stats={today:'2026-12-31'},state={},page='대시보드',rendered=0;const $=selector=>selector==='#today'?{textContent:''}:null;render=()=>rendered++;selectedDate='2026-12-31';calMonth='2026-12';syncKoreaDate(new Date('2026-12-31T15:00:00Z'));`,clockContext);
+assert.equal(vm.runInContext('stats.today',clockContext),'2027-01-01');
+assert.equal(vm.runInContext('calMonth',clockContext),'2027-01');
+assert.equal(vm.runInContext('rendered',clockContext),1);
+vm.runInContext(`document.querySelector=()=>({open:true});document.querySelectorAll=()=>[];stats.today='2026-11-20';selectedDate='2026-11-20';rendered=0;syncKoreaDate(new Date('2026-11-20T15:00:00Z'));`,clockContext);
+assert.equal(vm.runInContext('stats.today',clockContext),'2026-11-21');
+assert.equal(vm.runInContext('selectedDate',clockContext),'2026-11-20');
+assert.equal(vm.runInContext('rendered',clockContext),0);
+console.log('PASS: Korea midnight/year rollover, daily agenda sorting/exclusions, open draft preserved');
+assert.equal(C.koreaDay('2026-11-21').saturday,true);
+assert.equal(C.koreaDay('2026-11-22').sunday,true);
+assert.equal(C.koreaDay('2026-11-20').holiday,'');
+assert.equal(C.koreaDay('2026-02-17').holiday,'설날');
+assert.equal(C.koreaDay('2026-09-25').holiday,'추석');
+assert.match(C.koreaDay('2026-05-25').holiday,/대체공휴일/);
+assert.match(C.koreaDay('2026-06-03').holiday,/지방선거/);
+assert.equal(C.koreaDay('2026-06-08').holiday,''); // Memorial Day does not create a substitute day.
+assert.equal(C.koreaDay('2026-05-01').holiday,'노동절');
+assert.equal(C.koreaDay('2026-07-17').holiday,'제헌절');
+assert.equal(C.koreaDay('2027-02-07').holiday,'설날');
+assert.match(C.koreaDay('2027-02-09').holiday,/대체공휴일/);
+assert.match(C.koreaDay('2027-05-03').holiday,/노동절/);
+assert.match(C.koreaDay('2027-07-19').holiday,/제헌절/);
+assert.equal(C.koreaDay('2027-06-07').holiday,'');
+assert.equal(C.koreaDay('2028-01-01').holidayKnown,false);
+for(const year of [2026,2027]){
+ let total=0;
+ for(let month=1;month<=12;month++)for(const date of C.monthCells(`${year}-${String(month).padStart(2,'0')}`).filter(Boolean)){
+  const info=C.koreaDay(date);if(info.sunday||info.holiday)total++;
+ }
+ assert.equal(total,72); // Annual official count after 2026 amendments.
+}
+console.log('PASS: Korean weekends, lunar holidays, substitutes, election day, annual totals, unsupported years');
+const bodyRows=[{id:'a',record_date:'2026-10-01',weight:76,muscle:31},{id:'b',record_date:'2026-11-20',weight:75.5,muscle:null},{id:'c',record_date:'2026-11-21',weight:null,muscle:31.4},{id:'future',record_date:'2026-12-01',weight:70,muscle:35}];
+assert.equal(C.latestBody(bodyRows,'weight','2026-11-23').last.id,'b');
+assert.equal(C.latestBody(bodyRows,'weight','2026-11-23').delta,-0.5);
+assert.equal(C.latestBody(bodyRows,'muscle','2026-11-23').last.id,'c');
+assert.equal(C.latestBody(bodyRows,'muscle','2026-11-23').delta,0.4);
+assert.equal(C.latestBody([],'weight','2026-11-23').last,null);
+assert.deepEqual(C.bodyReportRange(bodyRows,'month','2026-11-23'),{start:'2026-10-25',end:'2026-11-23'});
+assert.deepEqual(C.bodyReportRange(bodyRows,'quarter','2026-11-23'),{start:'2026-08-26',end:'2026-11-23'});
+assert.deepEqual(C.bodyReportRange(bodyRows,'all','2026-11-23'),{start:'2026-10-01',end:'2026-11-23'});
+assert.deepEqual(C.bodyReportRange([],'all','2026-11-23'),{start:'2026-11-23',end:'2026-11-23'});
+console.log('PASS: latest body values per metric, sparse/future records, rolling ranges and empty history');
+assert.doesNotThrow(()=>vm.runInContext("stats={};syncKoreaDate(new Date('2026-12-02T00:00:00Z'));",clockContext));
+console.log('PASS: date timer waits until the initial statistics are loaded');
