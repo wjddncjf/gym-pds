@@ -3,8 +3,12 @@ GYM PDS · 과제 6 제출 준비
 
 [현재 상태 — 제출 완료가 아님]
 - 결과물: http://127.0.0.1:8000/ (이 컴퓨터 전용. 제출 주소로 사용 불가)
-- 공개 배포 주소: 아직 없음
-- 공개 소스 저장소 및 전체 commit 고정 주소: 아직 없음
+- 공개 배포 주소: https://wjd999000.pythonanywhere.com/ (로그인 없는 HTTP 접근 확인)
+- 공개 서버 SQLite 저장 및 서버 Reload 후 유지 검증 통과. 시연 데이터만 사용해 검증 후 원상복구.
+- 무료 서버 유지 기한: 2027-01-02. Web 메뉴에서 매월 Run until 1 month from today 필요.
+- 공개 서버 실제 기록은 비어 있음. 로컬 개인 DB는 업로드하지 않음.
+- 공개 소스: https://github.com/wjddncjf/gym-pds
+- 실행 코드 고정 주소: https://github.com/wjddncjf/gym-pds/commit/9d94306e98165beaf04e7dc4de7200ddb244b5fc
 - 실제 DB: 활성 계획 1개, 활성 운동 일정 3개, 실행 기록 0개, 회고 0개
 - 시연 데이터는 가상 데이터이며 본인 기록 증거로 제출할 수 없음
 - 첫 화면 공개 안내는 사용자 요청으로 제거된 상태이며 T06-C82 요건과 불일치
@@ -14,10 +18,10 @@ GYM PDS · 과제 6 제출 준비
 - XSS/비밀값·최종 소스와 배포 상태는 최종 제출본 기준 재점검 필요
 
 [제출 칸 1: 결과물 URL]
-공개 배포 후 실제 HTTPS 주소 입력. 로컬 주소와 시연 주소로 대체하지 않음.
+https://wjd999000.pythonanywhere.com/
 
 [제출 칸 2: 소스 저장소 URL]
-공개 저장소의 https://github.com/소유자/저장소/commit/전체커밋해시 형태 입력.
+https://github.com/wjddncjf/gym-pds/commit/9d94306e98165beaf04e7dc4de7200ddb244b5fc
 저장소 첫 화면이나 브랜치 주소 대신 40자리 또는 64자리 소문자 전체 commit이 포함된 고정 주소 사용.
 
 [제출 칸 3: 재현·통과 확인 4가지 — 최종 공개본 검증 후 사용]
