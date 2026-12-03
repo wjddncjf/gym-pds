@@ -33,6 +33,7 @@ def application(environ, start_response):
         return [b'Request too large']
     handler = WSGIHandler.__new__(WSGIHandler)
     handler.directory = str(server.ROOT / 'static')
+    handler.secure_request = environ.get('wsgi.url_scheme') == 'https'
     handler.command = method
     handler.path = quote(environ.get('PATH_INFO', '/'), safe='/:%')
     if environ.get('QUERY_STRING'):

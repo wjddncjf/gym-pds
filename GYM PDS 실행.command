@@ -6,13 +6,13 @@ if [[ -z "$PYTHON_BIN" ]]; then
   read '?Enter를 누르면 종료합니다.'
   exit 1
 fi
-if curl -fsS --max-time 2 http://127.0.0.1:8000/api/state >/dev/null 2>&1; then
+if curl -fsS --max-time 2 http://127.0.0.1:8000/login.html >/dev/null 2>&1; then
   open 'http://127.0.0.1:8000'
   exit 0
 fi
 (
   for attempt in {1..30}; do
-    if curl -fsS --max-time 1 http://127.0.0.1:8000/api/state >/dev/null 2>&1; then
+    if curl -fsS --max-time 1 http://127.0.0.1:8000/login.html >/dev/null 2>&1; then
       open 'http://127.0.0.1:8000'
       exit 0
     fi

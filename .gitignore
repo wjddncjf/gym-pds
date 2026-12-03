@@ -8,3 +8,8 @@ docs/screenshots/
 .venv/
 
 .DS_Store
+
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite-*
