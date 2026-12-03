@@ -294,6 +294,7 @@ class Handler(SimpleHTTPRequestHandler):
     elif is_demo and path=='reset':
      demo_data.reset(c,globals());result={'reset':True}
     else:result=mutate(c,path,d)
+    if not path.startswith('study-'):study.track(c,path,now())
    self.reply(result)
   except auth.Denied as e:self.reply({'error':e.message},e.status)
   except ValueError as e:self.reply({'error':str(e)},400)

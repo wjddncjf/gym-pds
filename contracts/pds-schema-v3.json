@@ -1043,6 +1043,14 @@
         "notnull": 1,
         "default": null,
         "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "source",
+        "type": "TEXT",
+        "notnull": 1,
+        "default": "'legacy'",
+        "pk": 0
       }
     ],
     "study_changes": [
@@ -1101,5 +1109,5 @@
   "week_start": "Monday",
   "duration_unit": "minutes",
   "legacy_migration": "Operator-only backup preserving IDs, never first-registrant claim",
-  "study": "Exactly five unique current Seoul dates; one rule change referencing day1/day2 after day2 and before day3; metric completed schedule count (회)"
+  "study": "First five unique Seoul dates with successful ordinary diary mutations after baseline setup; no daily confirmation. Current non-deleted completed schedules grouped by date; one rule change must precede first mutation on third usage date; missing usage dates excluded."
 }

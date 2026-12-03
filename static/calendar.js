@@ -8,8 +8,6 @@ const safeNum=v=>v===null||v===undefined?'—':Number(v).toLocaleString('ko-KR',
 const allWorkouts=()=>state.todos.filter(t=>!t.deleted_at&&activePlans().some(p=>p.id===t.plan_id));
 const plannedTime=id=>(state.workout_schedule||[]).find(s=>s.todo_id===id)?.scheduled_time||'';
 function render(){
- if(page==='5일 루틴 실험'&&window.GymStudy){GymStudy.show();return;}
- $('#studyView')?.classList.remove('current-page');
  if(!dayRouteInitialized){const routed=readDayRoute();if(routed){selectedDate=routed;calMonth=routed.slice(0,7);notebookOpen=true;page='대시보드';}dayRouteInitialized=true;}
  if(page==='하루 기록')page='대시보드';
  for(const [id,selected] of [['calendarHome',page==='대시보드'],['bodyReport',page==='목표·변화'],['planningTools',!['대시보드','목표·변화'].includes(page)]]){const button=$('#'+id);button.classList.toggle('current-page',selected);if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}

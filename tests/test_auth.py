@@ -128,32 +128,49 @@ class Authentication(unittest.TestCase):
             self.assertEqual(self.a.call('/api/demo/'+path,{'id':ident})[0],404)
         self.assertEqual(self.a.call('/api/plans',{'source_reflection_id':state['reflections'][0]['id']})[0],404)
     def test_study_real_dates_ordering_and_math(self):
-        start={'question':'규칙 변경이 하루 완료 수에 영향을 줄까?','rule':'하루 일정 2개'}
-        self.assertEqual(self.a.call('/api/study-start',start)[0],200)
-        self.assertEqual(self.a.call('/api/study-start',start)[0],400)
         base=datetime(2026,12,3,tzinfo=timezone.utc)
+        start={'question':'규칙 변경이 하루 완료 수에 영향을 줄까?','rule':'하루 일정 2개'}
+        with patch('server.now',return_value=base.isoformat()):
+            self.assertEqual(self.a.call('/api/study-start',start)[0],200)
+        self.assertEqual(self.a.call('/api/study-start',start)[0],400)
+        self.assertEqual(self.a.call('/api/study')[1]['days'],[])
         for i in range(5):
             day=(base+timedelta(days=i)).date().isoformat()
-            with patch('study.today',return_value=day),patch('server.now',return_value=(base+timedelta(days=i,hours=1)).isoformat()):
-                if i==2:
-                    self.assertEqual(self.a.call('/api/study-day',{})[0],400)
+            if i==2:
+                with patch('server.now',return_value=(base+timedelta(days=i)).isoformat()):
                     self.assertEqual(self.a.call('/api/study-change',{'rule':'하루 일정 1개','reason':'첫 이틀을 보고 조정'})[0],200)
                     self.assertEqual(self.a.call('/api/study-change',{'rule':'다른 규칙','reason':'추가'})[0],400)
+            with patch('study.today',return_value=day),patch('server.now',return_value=(base+timedelta(days=i,hours=1)).isoformat()):
+                # Ordinary diary entries are the only activity; no daily confirmation.
+                self.a.call('/api/meals',{'record_date':day,'food':'실제 식단 테스트','meal_type':'lunch'})
                 for count in range([2,0,3,1,4][i]):
                     ident=self.a.call('/api/calendar-workout',{'title':'테스트','scheduled_date':day})[1]['id']
                     self.a.call('/api/complete',{'id':ident,'key':secrets.token_hex(16)})
-                self.assertEqual(self.a.call('/api/study-day',{'record_date':'2000-01-01'})[0],200)
                 self.assertEqual(self.a.call('/api/study-day',{})[0],400)
         result=self.a.call('/api/study')[1]
-        self.assertEqual(result['summary'],{'days':5,'total':10,'average':'2.00'}
-        )
+        self.assertEqual(result['summary'],{'days':5,'total':10,'average':'2.00'})
         self.assertEqual(result['before']['average'],'1.00')
         self.assertEqual(result['after']['average'],'2.67')
         self.assertEqual(len(result['days']),5)
         self.assertEqual(result['change']['day1_id'],result['days'][0]['id'])
         self.assertEqual(result['change']['day2_id'],result['days'][1]['id'])
-        self.assertGreaterEqual(result['change']['changed_at'],result['days'][1]['recorded_at'])
-        self.assertLess(result['change']['changed_at'],result['days'][2]['recorded_at']) if result['change']['changed_at']!=result['days'][2]['recorded_at'] else None
+        self.assertGreater(result['change']['changed_at'],result['days'][1]['recorded_at'])
+        self.assertLess(result['change']['changed_at'],result['days'][2]['recorded_at'])
+        self.a.call('/api/undo',{'id':ident})
+        self.assertEqual(self.a.call('/api/study')[1]['summary']['total'],9)
+    def test_review_never_blocks_diary_and_rejects_late_rule_change(self):
+        base=datetime(2026,12,3,tzinfo=timezone.utc)
+        with patch('server.now',return_value=base.isoformat()):
+            self.a.call('/api/study-start',{'question':'꾸준히 할 수 있을까?','rule':'하루 한 일정'})
+        for i in range(6):
+            stamp=(base+timedelta(days=i,hours=1)).isoformat()
+            with patch('server.now',return_value=stamp):
+                self.assertEqual(self.a.call('/api/calendar-workout',{'title':'평소 계획','scheduled_date':stamp[:10]})[0],200)
+        result=self.a.call('/api/study')[1]
+        self.assertEqual(len(result['days']),5)
+        self.assertIsNone(result['change'])
+        self.assertEqual(self.a.call('/api/study-change',{'rule':'나중 변경','reason':'늦음'})[0],400)
+        self.assertEqual(self.b.call('/api/study')[1]['days'],[])
     def test_throttle_and_account_transfer(self):
         from scripts.account_transfer import export_account,import_account
         user=auth.session({'Cookie':self.a.cookie})
